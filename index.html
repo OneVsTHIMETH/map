@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Shopping World — Interactive Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#172033;--muted:#68738a;--blue:#2563eb;--line:#e7ebf2;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Arial;color:var(--ink);background:#f4f7fb}
+.app{height:100vh;display:grid;grid-template-columns:360px 1fr;overflow:hidden}
+.sidebar{background:var(--panel);z-index:500;display:flex;flex-direction:column;border-right:1px solid var(--line);box-shadow:8px 0 30px #18243b0b}
+.brand{padding:22px 22px 16px;border-bottom:1px solid var(--line)}.brand small{color:var(--blue);font-weight:800;letter-spacing:.12em;font-size:10px}.brand h1{font-size:22px;margin:5px 0}.brand p{font-size:12px;color:var(--muted);margin:0}
+.search{padding:17px 18px 10px}.search input{width:100%;padding:13px 14px;border:1px solid #dce3ee;border-radius:12px;font-size:14px;outline:none}.search input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 18px 14px}.btn{border:0;border-radius:10px;padding:11px 10px;font-weight:700;cursor:pointer;background:#edf3ff;color:#1e55c7}.btn.primary{background:var(--blue);color:white}.btn.dark{background:#172033;color:white}.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{margin:0 18px 14px;padding:11px 12px;border-radius:10px;background:#f3f7ff;color:#53627c;font-size:11px;line-height:1.5}
+.section-title{padding:14px 20px 8px;font-size:11px;font-weight:800;color:#8993a6;letter-spacing:.1em;text-transform:uppercase}
+.shop-list{overflow:auto;padding:0 12px 18px}.shop{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid transparent;border-radius:13px;cursor:pointer}.shop:hover,.shop.active{background:#f6f8fc;border-color:#e5eaf3}.logo{width:42px;height:42px;border-radius:12px;background:#edf2ff;display:grid;place-items:center;font-size:21px}.shop b{display:block;font-size:13px}.shop small{color:var(--muted);font-size:11px}.stars{color:#e6a323;font-size:11px}
+.map-wrap{position:relative;min-width:0}#map{height:100%;width:100%;background:#e8eef4}.map-top{position:absolute;z-index:450;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none}.pill{pointer-events:auto;background:#fff;border:1px solid #e8edf4;border-radius:999px;padding:10px 14px;box-shadow:0 6px 20px #18243b13;font-size:12px;font-weight:700}.status{color:#64748b;font-weight:500}
+.leaflet-popup-content-wrapper{border-radius:14px}.popup h3{margin:0 0 4px;font-size:15px}.popup p{margin:4px 0;color:#64748b;font-size:12px}.popup button{border:0;background:var(--blue);color:white;padding:8px 11px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:7px}
+.blue-arrow{font-size:26px;color:#2563eb;text-shadow:0 1px 5px white,0 0 3px white;transform-origin:center}
+.legend{position:absolute;z-index:450;bottom:20px;right:18px;background:white;padding:10px 13px;border-radius:12px;box-shadow:0 5px 20px #18243b18;font-size:11px;color:#526078}.legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.dot-blue{background:#2563eb}.dot-shop{background:#f59e0b}
+@media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:44vh 56vh}.sidebar{grid-row:2;grid-column:1;border-right:0;border-top:1px solid var(--line);overflow:auto}.brand{padding:12px 16px 10px}.brand h1{font-size:18px}.search{padding:10px 14px 8px}.actions{padding:0 14px 9px}.hint{display:none}.section-title{padding:7px 16px}.map-wrap{grid-row:1;grid-column:1}.map-top{top:9px;left:9px;right:9px}.pill{font-size:10px;padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <header class="brand"><small>DISCOVER • EXPLORE • SHOP</small><h1>🌍 Global Shopping World</h1><p>Your interactive shopping map</p></header>
+ <div class="search"><input id="search" placeholder="Search city, town, village or shop…"><div id="searchResults"></div></div>
+ <div class="actions"><button class="btn primary" id="locate">➤ My Location</button><button class="btn" id="select">⌖ Select on Map</button><button class="btn" id="route" disabled>➜ Direction</button><button class="btn dark" id="clear">Clear Route</button></div>
+ <p class="hint" id="hint">Allow location access to show your blue arrow. Choose a shop marker, then tap Direction. You can also click anywhere on the map to set a destination.</p>
+ <div class="section-title">Registered shops · demo data</div><div class="shop-list" id="shopList"></div>
+</aside>
+<main class="map-wrap"><div id="map"></div><div class="map-top"><div class="pill">🗺️ 2D Shopping Map</div><div class="pill status" id="status">Ready to explore</div></div><div class="legend"><div><span class="dot-blue"></span>Your location</div><div><span class="dot-shop"></span>Registered shop</div></div></main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map',{zoomControl:true}).setView([7.8731,80.7718],8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+const shops=[
+ {id:1,name:'Lanka Fashion House',category:'Fashion & Clothing',rating:'4.8',reviews:126,logo:'👗',lat:6.9271,lng:79.8612,desc:'Modern fashion, clothing and accessories.'},
+ {id:2,name:'Tech World',category:'Electronics',rating:'4.7',reviews:84,logo:'💻',lat:6.9147,lng:79.9729,desc:'Phones, computers and smart accessories.'},
+ {id:3,name:'Fresh Basket',category:'Grocery',rating:'4.6',reviews:52,logo:'🛒',lat:7.2083,lng:79.8358,desc:'Everyday groceries and fresh products.'},
+ {id:4,name:'HomeStyle Living',category:'Home & Furniture',rating:'4.9',reviews:43,logo:'🛋️',lat:7.2906,lng:80.6337,desc:'Furniture and home décor collections.'},
+ {id:5,name:'Beauty Corner',category:'Beauty',rating:'4.5',reviews:37,logo:'💄',lat:6.0535,lng:80.2210,desc:'Beauty, skincare and personal care.'}
+];
+let userMarker=null,userLatLng=null,selectedShop=null,destinationMarker=null,routeLine=null,animMarker=null,selectMode=false;
+const $=id=>document.getElementById(id);
+function setStatus(s){$('status').textContent=s}
+function shopPopup(s){return `<div class="popup"><h3>${s.logo} ${s.name}</h3><p>${s.category}</p><p>⭐ ${s.rating} · ${s.reviews} reviews</p><p>${s.desc}</p><button onclick="chooseShop(${s.id})">Select shop</button></div>`}
+const markers={};
+shops.forEach(s=>{const m=L.marker([s.lat,s.lng]).addTo(map).bindPopup(shopPopup(s));m.on('click',()=>{selectedShop=s;$('route').disabled=!userLatLng;highlightShop(s.id)});markers[s.id]=m});
+function highlightShop(id){document.querySelectorAll('.shop').forEach(e=>e.classList.toggle('active',+e.dataset.id===id))}
+window.chooseShop=id=>{selectedShop=shops.find(s=>s.id===id);highlightShop(id);map.flyTo([selectedShop.lat,selectedShop.lng],15,{duration:1.1});markers[id].openPopup();$('route').disabled=!userLatLng;setStatus('Selected: '+selectedShop.name)};
+$('shopList').innerHTML=shops.map(s=>`<div class="shop" data-id="${s.id}" onclick="chooseShop(${s.id})"><div class="logo">${s.logo}</div><div><b>${s.name}</b><small>${s.category}</small><div class="stars">★ ${s.rating} <span style="color:#8993a6">(${s.reviews} reviews)</span></div></div></div>`).join('');
+function setUser(latlng){userLatLng=latlng;const icon=L.divIcon({className:'',html:'<div class="blue-arrow">➤</div>',iconSize:[30,30],iconAnchor:[15,15]});if(userMarker)userMarker.setLatLng(latlng);else userMarker=L.marker(latlng,{icon,draggable:true,zIndexOffset:1000}).addTo(map).bindPopup('Your location · drag to move');userMarker.on('dragend',e=>{userLatLng=e.target.getLatLng();$('route').disabled=!selectedShop;setStatus('Location updated')});$('route').disabled=!selectedShop;setStatus('Your location is active')}
+$('locate').onclick=()=>{if(!navigator.geolocation){setStatus('Geolocation is not supported');return}setStatus('Finding your location…');navigator.geolocation.getCurrentPosition(pos=>{const ll=L.latLng(pos.coords.latitude,pos.coords.longitude);setUser(ll);map.flyTo(ll,14,{duration:1.2})},err=>setStatus('Location unavailable — allow location access'),{enableHighAccuracy:true,timeout:12000})};
+$('select').onclick=()=>{selectMode=!selectMode;$('select').textContent=selectMode?'✓ Tap map to choose':'⌖ Select on Map';setStatus(selectMode?'Tap anywhere on the map':'Map selection off')};
+map.on('click',e=>{if(!selectMode)return;if(destinationMarker)map.removeLayer(destinationMarker);destinationMarker=L.marker(e.latlng).addTo(map).bindPopup('Selected location').openPopup();selectMode=false;$('select').textContent='⌖ Select on Map';setStatus('Destination selected')});
+$('route').onclick=async()=>{if(!userLatLng||!selectedShop)return;const dest=L.latLng(selectedShop.lat,selectedShop.lng);setStatus('Finding road route…');try{const url=`https://router.project-osrm.org/route/v1/driving/${userLatLng.lng},${userLatLng.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;const res=await fetch(url);const data=await res.json();if(!data.routes?.length)throw Error('No route');const coords=data.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);drawRoute(coords,Math.round(data.routes[0].distance/1000*10)/10,Math.round(data.routes[0].duration/60))}catch(e){setStatus('Could not load road route. Try again later.')}};
+function drawRoute(coords,km,mins){clearRoute();routeLine=L.polyline(coords,{color:'#2563eb',weight:5,opacity:.85}).addTo(map);map.fitBounds(routeLine.getBounds(),{padding:[45,45]});setStatus(`${km} km · approx. ${mins} min · journey simulation`);const icon=L.divIcon({className:'',html:'<div class="blue-arrow">➤</div>',iconSize:[26,26],iconAnchor:[13,13]});animMarker=L.marker(coords[0],{icon,zIndexOffset:1200}).addTo(map);let i=0;const step=()=>{if(!animMarker||i>=coords.length-1){setStatus('Arrived at '+selectedShop.name);markers[selectedShop.id].openPopup();return}i+=Math.max(1,Math.floor(coords.length/180));animMarker.setLatLng(coords[Math.min(i,coords.length-1)]);requestAnimationFrame(step)};let last=0;function animate(t){if(!animMarker)return;if(t-last>35){last=t;i+=Math.max(1,Math.floor(coords.length/220));if(i>=coords.length){animMarker.setLatLng(coords[coords.length-1]);setStatus('Arrived at '+selectedShop.name);markers[selectedShop.id].openPopup();return}animMarker.setLatLng(coords[i])}requestAnimationFrame(animate)}requestAnimationFrame(animate)}
+function clearRoute(){if(routeLine)map.removeLayer(routeLine);if(animMarker)map.removeLayer(animMarker);routeLine=animMarker=null}
+$('clear').onclick=()=>{clearRoute();setStatus('Route cleared')};
+let lastPlaceSearch=0;
+$('search').addEventListener('input',()=>{const q=$('search').value.trim();const match=shops.filter(s=>(s.name+' '+s.category).toLowerCase().includes(q.toLowerCase()));$('searchResults').innerHTML=match.slice(0,4).map(s=>`<div style="padding:8px 4px;font-size:12px;cursor:pointer" onclick="chooseShop(${s.id})">${s.logo} ${s.name}</div>`).join('');});
+$('search').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;const q=$('search').value.trim();if(q.length<2)return;if(Date.now()-lastPlaceSearch<1100){setStatus('Please wait a moment before searching again');return}lastPlaceSearch=Date.now();setStatus('Searching place…');try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&q='+encodeURIComponent(q));const places=await r.json();$('searchResults').innerHTML=places.map(p=>`<div style="padding:8px 4px;border-top:1px solid #eee;font-size:12px;cursor:pointer" onclick="goPlace(${p.lat},${p.lon},'${p.display_name.replace(/'/g,"\\'")}')">📍 ${p.display_name.split(',').slice(0,3).join(', ')}</div>`).join('')||$('searchResults').innerHTML;setStatus(places.length?'Choose a search result':'No place found')}catch(e){setStatus('Place search unavailable right now')}});
+window.goPlace=(lat,lng,name)=>{const ll=L.latLng(+lat,+lng);if(destinationMarker)map.removeLayer(destinationMarker);destinationMarker=L.marker(ll).addTo(map).bindPopup(name).openPopup();map.flyTo(ll,14);$('searchResults').innerHTML='';setStatus('Location selected')};
+</script></body></html>
